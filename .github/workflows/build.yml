@@ -60,7 +60,7 @@ jobs:
           </dict>
           </plist>
           EOF
-          codesign --force --deep --sign - --entitlements Entitlements.plist "$APP_PATH"
+          codesign --force --deep --sign - --entitlements Entitlements.plist --timestamp=none "$APP_PATH"
           codesign -dv --entitlements - "$APP_PATH" || true
 
       - name: Package IPA (Payload/*.app -> .ipa)
