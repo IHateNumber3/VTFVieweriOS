@@ -47,6 +47,22 @@ jobs:
           name: xcodebuild-log
           path: xcodebuild.log
 
+      - name: Ad-hoc codesign the app (proper CodeResources, not ldid)
+        run: |
+          APP_PATH=$(find build/Build/Products/Release-iphoneos -maxdepth 1 -name "*.app")
+          cat > Entitlements.plist << 'EOF'
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0">
+          <dict>
+              <key>get-task-allow</key>
+              <true/>
+          </dict>
+          </plist>
+          EOF
+          codesign --force --deep --sign - --entitlements Entitlements.plist "$APP_PATH"
+          codesign -dv --entitlements - "$APP_PATH" || true
+
       - name: Package IPA (Payload/*.app -> .ipa)
         run: |
           APP_PATH=$(find build/Build/Products/Release-iphoneos -maxdepth 1 -name "*.app")
