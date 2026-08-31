@@ -1,4 +1,4 @@
-name: Build unsigned IPA
+name: Build unsigned IPA (manual swiftc build, no XcodeGen)
 
 on:
   workflow_dispatch:
@@ -17,41 +17,66 @@ jobs:
       - name: Unzip source
         run: unzip -o source.zip
 
-      - name: Debug - show project.yml
-        run: cat project.yml
+      - name: Show Xcode version
+        run: xcodebuild -version
 
-      - name: Install XcodeGen
-        run: brew install xcodegen
-
-      - name: Generate Xcode project
-        run: xcodegen generate
-
-      - name: Build unsigned .app
+      - name: Compile Swift sources directly (no .xcodeproj at all)
         run: |
-          set -o pipefail
-          xcodebuild \
-            -project VTFViewerIOS.xcodeproj \
-            -scheme VTFViewerIOS \
-            -configuration Release \
-            -sdk iphoneos \
-            -derivedDataPath build \
-            CODE_SIGNING_ALLOWED=NO \
-            CODE_SIGNING_REQUIRED=NO \
-            ONLY_ACTIVE_ARCH=NO \
-            build 2>&1 | tee xcodebuild.log
+          set -euo pipefail
+          SDK=$(xcrun --sdk iphoneos --show-sdk-path)
+          mkdir -p build/VTFViewerIOS.app
+          swiftc \
+            -sdk "$SDK" \
+            -target arm64-apple-ios16.0 \
+            -parse-as-library \
+            -O \
+            -o build/VTFViewerIOS.app/VTFViewerIOS \
+            VTFViewerIOS/VTFViewerApp.swift \
+            VTFViewerIOS/ContentView.swift \
+            VTFViewerIOS/VTFWebView.swift \
+            VTFViewerIOS/RenderView.swift
 
-      - name: Upload Xcode build log
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: xcodebuild-log
-          path: xcodebuild.log
+      - name: Stage Info.plist, icon, resources (hand-built, no asset catalog)
+        run: |
+          set -euo pipefail
+          APP_DIR="build/VTFViewerIOS.app"
+
+          cp VTFViewerIOS/Resources/vtf_viewer.html "$APP_DIR/"
+          cp VTFViewerIOS/Resources/vtf.bundle.js "$APP_DIR/"
+          cp VTFViewerIOS/Assets.xcassets/AppIcon.appiconset/icon-1024.png "$APP_DIR/AppIcon60x60@2x.png"
+
+          cat > "$APP_DIR/Info.plist" << 'EOF'
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0">
+          <dict>
+              <key>CFBundleExecutable</key><string>VTFViewerIOS</string>
+              <key>CFBundleIdentifier</key><string>com.chell.vtfviewer2</string>
+              <key>CFBundleName</key><string>VTFViewerIOS</string>
+              <key>CFBundleDisplayName</key><string>VTF Viewer</string>
+              <key>CFBundleVersion</key><string>1</string>
+              <key>CFBundleShortVersionString</key><string>1.0</string>
+              <key>CFBundlePackageType</key><string>APPL</string>
+              <key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
+              <key>CFBundleSupportedPlatforms</key><array><string>iPhoneOS</string></array>
+              <key>MinimumOSVersion</key><string>16.0</string>
+              <key>UIDeviceFamily</key><array><integer>1</integer><integer>2</integer></array>
+              <key>UIRequiredDeviceCapabilities</key><array><string>arm64</string></array>
+              <key>CFBundleIconFiles</key><array><string>AppIcon60x60</string></array>
+              <key>UILaunchScreen</key><dict/>
+          </dict>
+          </plist>
+          EOF
+
+          printf 'APPL????' > "$APP_DIR/PkgInfo"
+
+          echo "---- Final .app contents ----"
+          find "$APP_DIR" -maxdepth 1
 
       - name: Package IPA (Payload/*.app -> .ipa)
         run: |
-          APP_PATH=$(find build/Build/Products/Release-iphoneos -maxdepth 1 -name "*.app")
-          mkdir Payload
-          cp -r "$APP_PATH" Payload/
+          mkdir -p Payload
+          cp -r build/VTFViewerIOS.app Payload/
           zip -r VTFViewerIOS.ipa Payload
 
       - name: Upload IPA artifact
