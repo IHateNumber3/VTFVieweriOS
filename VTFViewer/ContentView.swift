@@ -52,22 +52,20 @@ struct ContentView: View {
             }
             .fileImporter(
                 isPresented: $importing,
-                allowedContentTypes: [.data],
+                allowedContentTypes: [UTType.data],
                 allowsMultipleSelection: false
             ) { result in
                 do {
                     guard let url = try result.get().first else { return }
-                    let scoped = url.startAccessingSecurityScopedResource()
-                    defer { if scoped { url.stopAccessingSecurityScopedResource() } }
-                    let bytes = try Data(contentsOf: url, options: [.mappedIfSafe])
-                    guard bytes.count >= 4,
-                          Array(bytes.prefix(4)) == [0x56, 0x54, 0x46, 0x00] else {
-                        throw ImportFailure.invalidVTF
-                    }
-                    fileName = url.lastPathComponent
-                    fileData = bytes
-                    token = UUID()
-                    importError = nil
+                    try openVTF(url)
+                } catch {
+                    fileData = nil
+                    importError = error.localizedDescription
+                }
+            }
+            .onOpenURL { url in
+                do {
+                    try openVTF(url)
                 } catch {
                     fileData = nil
                     importError = error.localizedDescription
@@ -82,6 +80,20 @@ struct ContentView: View {
                 Text(importError ?? "Unknown import error")
             }
         }
+    }
+
+    private func openVTF(_ url: URL) throws {
+        let scoped = url.startAccessingSecurityScopedResource()
+        defer { if scoped { url.stopAccessingSecurityScopedResource() } }
+        let bytes = try Data(contentsOf: url, options: [.mappedIfSafe])
+        guard bytes.count >= 4,
+              Array(bytes.prefix(4)) == [0x56, 0x54, 0x46, 0x00] else {
+            throw ImportFailure.invalidVTF
+        }
+        fileName = url.lastPathComponent
+        fileData = bytes
+        token = UUID()
+        importError = nil
     }
 }
 
