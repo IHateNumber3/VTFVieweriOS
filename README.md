@@ -1,29 +1,16 @@
-# Как это устроено
+# VTF Viewer iOS — Android 10 port
 
-Репо содержит только:
-- `.github/workflows/build.yml` — заливается ОДИН раз
-- `source.zip` — весь Swift-исходник + project.yml, перезаливается при каждом изменении
+Work is being done on the `android10-ios-port` branch. The implementation is being rebuilt from the supplied Android 10 source, not adapted from the existing iOS implementation.
 
-Раннер сам распаковывает `source.zip` и собирает. Никаких отдельных файлов
-руками через "Add file" каждый раз кидать не надо — только сам zip.
+## Android 10 behavior carried over
 
-## Разовая настройка
+- Open a VTF file from the platform file picker.
+- Validate the VTF signature before decoding.
+- Decode with the same bundled `vtf-js` engine used by Android 10.
+- Render the first image using the Android source's initial selection: frame 0, face 0, slice 0, mip 0.
 
-1. Создаёшь репо на GitHub (веб-интерфейсом, пустой).
-2. Add file → загружаешь `.github/workflows/build.yml`, сохраняя путь
-   `.github/workflows/build.yml` (GitHub сам предложит создать вложенные папки,
-   когда вставишь этот путь в поле имени файла при "Create new file",
-   либо просто перетащи всю папку `.github` через drag&drop в "Upload files" —
-   GitHub сохранит структуру).
-3. Add file → Upload files → кидаешь `source.zip` в корень репо → Commit.
+## iOS implementation
 
-## Каждое следующее обновление кода
+The new SwiftUI front end uses the iOS document picker and security-scoped file access. A WKWebView hosts the HTML viewer. The decoder bundle must be copied byte-for-byte from the supplied Android 10 archive to `VTFViewer/Assets/vtf.bundle.js` and included as an app resource.
 
-Просто перезаливаешь `source.zip` (тот же путь, тот же файл, новое содержимое) —
-Upload files → перетаскиваешь новый zip → Commit changes.
-Пуш триггерит workflow автоматически (see `paths:` в build.yml).
-
-## Если меняешь Swift-файлы у меня в чате
-
-Я пересобираю `source.zip` и кидаю тебе новый — просто заменяешь его в репе,
-структуру самого репо трогать не надо.
+The current commit is a port scaffold, not a verified build. GitHub Actions have not been run.
