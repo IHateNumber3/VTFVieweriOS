@@ -1,86 +1,82 @@
-name: Build unsigned IPA (manual swiftc build, no XcodeGen)
+name: Build unsigned VTF Viewer IPA
 
 on:
   workflow_dispatch:
-  push:
-    paths:
-      - "source.zip"
-      - ".github/workflows/build.yml"
 
 jobs:
   build:
     runs-on: macos-latest
-
     steps:
       - uses: actions/checkout@v4
 
-      - name: Unzip source
-        run: unzip -o source.zip
-
-      - name: Show Xcode version
+      - name: Show toolchain
         run: xcodebuild -version
 
-      - name: Compile Swift sources directly (no .xcodeproj at all)
+      - name: Prepare app bundle
+        shell: bash
         run: |
           set -euo pipefail
-          SDK=$(xcrun --sdk iphoneos --show-sdk-path)
-          mkdir -p build/VTFViewerIOS.app
+          SDK="$(xcrun --sdk iphoneos --show-sdk-path)"
+          APP="build/VTFViewer.app"
+          mkdir -p "$APP/Assets"
+
           swiftc \
             -sdk "$SDK" \
             -target arm64-apple-ios16.0 \
             -parse-as-library \
             -O \
-            -o build/VTFViewerIOS.app/VTFViewerIOS \
-            VTFViewerIOS/VTFViewerApp.swift \
-            VTFViewerIOS/ContentView.swift \
-            VTFViewerIOS/VTFWebView.swift \
-            VTFViewerIOS/RenderView.swift
+            -o "$APP/VTFViewer" \
+            VTFViewer/VTFViewerApp.swift \
+            VTFViewer/ContentView.swift
 
-      - name: Stage Info.plist, icon, resources (hand-built, no asset catalog)
-        run: |
-          set -euo pipefail
-          APP_DIR="build/VTFViewerIOS.app"
+          cp VTFViewer/Assets/vtf_viewer.html "$APP/Assets/vtf_viewer.html"
 
-          cp VTFViewerIOS/Resources/vtf_viewer.html "$APP_DIR/"
-          cp VTFViewerIOS/Resources/vtf.bundle.js "$APP_DIR/"
-          cp VTFViewerIOS/Assets.xcassets/AppIcon.appiconset/icon-1024.png "$APP_DIR/AppIcon60x60@2x.png"
+          # Keep the exact vtf-js decoder resource that the existing project archive carries.
+          unzip -p source.zip VTFViewerIOS/Resources/vtf.bundle.js > "$APP/Assets/vtf.bundle.js"
+          test -s "$APP/Assets/vtf.bundle.js"
 
-          cat > "$APP_DIR/Info.plist" << 'EOF'
+          cat > "$APP/Info.plist" <<'PLIST'
           <?xml version="1.0" encoding="UTF-8"?>
           <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-          <plist version="1.0">
-          <dict>
-              <key>CFBundleExecutable</key><string>VTFViewerIOS</string>
-              <key>CFBundleIdentifier</key><string>com.chell.vtfviewer2</string>
-              <key>CFBundleName</key><string>VTFViewerIOS</string>
-              <key>CFBundleDisplayName</key><string>VTF Viewer</string>
-              <key>CFBundleVersion</key><string>1</string>
-              <key>CFBundleShortVersionString</key><string>1.0</string>
-              <key>CFBundlePackageType</key><string>APPL</string>
-              <key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
-              <key>CFBundleSupportedPlatforms</key><array><string>iPhoneOS</string></array>
-              <key>MinimumOSVersion</key><string>16.0</string>
-              <key>UIDeviceFamily</key><array><integer>1</integer><integer>2</integer></array>
-              <key>UIRequiredDeviceCapabilities</key><array><string>arm64</string></array>
-              <key>CFBundleIconFiles</key><array><string>AppIcon60x60</string></array>
-              <key>UILaunchScreen</key><dict/>
-          </dict>
-          </plist>
-          EOF
+          <plist version="1.0"><dict>
+            <key>CFBundleExecutable</key><string>VTFViewer</string>
+            <key>CFBundleIdentifier</key><string>com.ihatenumber3.vtfviewer</string>
+            <key>CFBundleName</key><string>VTFViewer</string>
+            <key>CFBundleDisplayName</key><string>VTF Viewer</string>
+            <key>CFBundleVersion</key><string>1</string>
+            <key>CFBundleShortVersionString</key><string>1.0</string>
+            <key>CFBundlePackageType</key><string>APPL</string>
+            <key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
+            <key>CFBundleSupportedPlatforms</key><array><string>iPhoneOS</string></array>
+            <key>MinimumOSVersion</key><string>16.0</string>
+            <key>UIDeviceFamily</key><array><integer>1</integer><integer>2</integer></array>
+            <key>UILaunchScreen</key><dict/>
+            <key>CFBundleDocumentTypes</key><array><dict>
+              <key>CFBundleTypeName</key><string>Valve Texture Format</string>
+              <key>LSHandlerRank</key><string>Alternate</string>
+              <key>LSItemContentTypes</key><array><string>com.ihatenumber3.vtf</string></array>
+            </dict></array>
+            <key>UTExportedTypeDeclarations</key><array><dict>
+              <key>UTTypeIdentifier</key><string>com.ihatenumber3.vtf</string>
+              <key>UTTypeDescription</key><string>Valve Texture Format</string>
+              <key>UTTypeConformsTo</key><array><string>public.data</string></array>
+              <key>UTTypeTagSpecification</key><dict>
+                <key>public.filename-extension</key><array><string>vtf</string></array>
+                <key>public.mime-type</key><array><string>application/octet-stream</string></array>
+              </dict>
+            </dict></array>
+          </dict></plist>
+          PLIST
+          printf 'APPL????' > "$APP/PkgInfo"
 
-          printf 'APPL????' > "$APP_DIR/PkgInfo"
-
-          echo "---- Final .app contents ----"
-          find "$APP_DIR" -maxdepth 1
-
-      - name: Package IPA (Payload/*.app -> .ipa)
+      - name: Package unsigned IPA
         run: |
+          set -euo pipefail
           mkdir -p Payload
-          cp -r build/VTFViewerIOS.app Payload/
-          zip -r VTFViewerIOS.ipa Payload
+          cp -R build/VTFViewer.app Payload/
+          zip -qr VTFViewer.ipa Payload
 
-      - name: Upload IPA artifact
-        uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v4
         with:
-          name: VTFViewerIOS-unsigned-ipa
-          path: VTFViewerIOS.ipa
+          name: VTFViewer-unsigned-ipa
+          path: VTFViewer.ipa
