@@ -36,6 +36,9 @@ jobs:
           test -s "$APP/Assets/vtf.bundle.js"
           test "$(shasum -a 256 "$APP/Assets/vtf.bundle.js" | awk '{print $1}')" = "222551a26c02478a15b4ca2037e515197e02efdf38aa376ed58ac7f636821677"
 
+          unzip -p source.zip VTFViewerIOS/Assets.xcassets/AppIcon.appiconset/icon-1024.png > "$APP/AppIcon60x60@2x.png"
+          test -s "$APP/AppIcon60x60@2x.png"
+
           cat > "$APP/Info.plist" <<'PLIST'
           <?xml version="1.0" encoding="UTF-8"?>
           <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -51,6 +54,7 @@ jobs:
             <key>CFBundleSupportedPlatforms</key><array><string>iPhoneOS</string></array>
             <key>MinimumOSVersion</key><string>16.0</string>
             <key>UIDeviceFamily</key><array><integer>1</integer><integer>2</integer></array>
+            <key>CFBundleIconFiles</key><array><string>AppIcon60x60</string></array>
             <key>UILaunchScreen</key><dict/>
             <key>CFBundleDocumentTypes</key><array><dict>
               <key>CFBundleTypeName</key><string>Valve Texture Format</string>
