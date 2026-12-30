@@ -5,7 +5,7 @@ on:
 
 jobs:
   build:
-    runs-on: macos-15-intel
+    runs-on: macos-16-intel
     steps:
       - uses: actions/checkout@v4
 
@@ -70,6 +70,7 @@ jobs:
                 <key>public.mime-type</key><array><string>application/octet-stream</string></array>
               </dict>
             </dict></array>
+          </dict></array>
           </dict></plist>
           PLIST
           plutil -lint "$APP/Info.plist"
