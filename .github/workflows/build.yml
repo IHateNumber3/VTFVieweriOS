@@ -31,9 +31,10 @@ jobs:
 
           cp VTFViewer/Assets/vtf_viewer.html "$APP/Assets/vtf_viewer.html"
 
-          # Keep the exact vtf-js decoder resource that the existing project archive carries.
-          unzip -p source.zip VTFViewerIOS/Resources/vtf.bundle.js > "$APP/Assets/vtf.bundle.js"
+          # Restore the exact Android 10 vtf-js bundle from its committed gzip/base64 payload.
+          base64 -D -i VTFViewer/Assets/vtf.bundle.js.gz.b64 | gunzip > "$APP/Assets/vtf.bundle.js"
           test -s "$APP/Assets/vtf.bundle.js"
+          test "$(shasum -a 256 "$APP/Assets/vtf.bundle.js" | awk '{print $1}')" = "222551a26c02478a15b4ca2037e515197e02efdf38aa376ed58ac7f636821677"
 
           cat > "$APP/Info.plist" <<'PLIST'
           <?xml version="1.0" encoding="UTF-8"?>
