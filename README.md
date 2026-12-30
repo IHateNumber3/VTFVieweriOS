@@ -1,16 +1,21 @@
-# VTF Viewer iOS — Android 10 port
+# VTF Viewer iOS — Android 10 source port
 
-Work is being done on the `android10-ios-port` branch. The implementation is being rebuilt from the supplied Android 10 source, not adapted from the existing iOS implementation.
+The `android10-ios-port` branch is a clean iOS implementation based on the supplied Android 10 project. It does not reuse the previous iOS implementation.
 
-## Android 10 behavior carried over
+## Android 10 behavior
 
-- Open a VTF file from the platform file picker.
-- Validate the VTF signature before decoding.
-- Decode with the same bundled `vtf-js` engine used by Android 10.
-- Render the first image using the Android source's initial selection: frame 0, face 0, slice 0, mip 0.
+- Select a VTF file using the system document picker.
+- Pass the file bytes to the bundled `vtf-js` decoder.
+- Resolve the decoded image provider and display image 0 (frame 0, face 0, slice 0, mip 0), matching the Android viewer's initial selection.
+- Display decode and import errors instead of silently failing.
 
-## iOS implementation
+## iOS adaptation
 
-The new SwiftUI front end uses the iOS document picker and security-scoped file access. A WKWebView hosts the HTML viewer. The decoder bundle must be copied byte-for-byte from the supplied Android 10 archive to `VTFViewer/Assets/vtf.bundle.js` and included as an app resource.
+- SwiftUI replaces the Android Activities and layouts.
+- `fileImporter` replaces Android's content picker and reads security-scoped file URLs.
+- WKWebView hosts the original JavaScript decoding approach.
+- The Android 10 decoder bundle is retained as a resource and must be present at `VTFViewer/Assets/vtf.bundle.js`.
 
-The current commit is a port scaffold, not a verified build. GitHub Actions have not been run.
+## Status
+
+The native import and WebKit lifecycle have been implemented. The repository still needs the exact decoder resource committed and an iOS build verification. No GitHub Actions run has been started.
