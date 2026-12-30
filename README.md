@@ -4,18 +4,19 @@ The `android10-ios-port` branch is a clean iOS implementation based on the suppl
 
 ## Android 10 behavior
 
-- Select a VTF file using the system document picker.
-- Pass the file bytes to the bundled `vtf-js` decoder.
-- Resolve the decoded image provider and display image 0 (frame 0, face 0, slice 0, mip 0), matching the Android viewer's initial selection.
-- Display decode and import errors instead of silently failing.
+- Open a VTF file from the iOS Files picker.
+- Accept a VTF handed to the app through the iOS document-opening flow.
+- Validate the four-byte `VTF\0` signature before attempting decode.
+- Decode using the exact `vtf-js` bundle from Android 10.
+- Display image 0 (frame 0, face 0, slice 0, mip 0), matching Android's initial view.
+- Show import and decoder errors in the interface.
 
 ## iOS adaptation
 
-- SwiftUI replaces the Android Activities and layouts.
-- `fileImporter` replaces Android's content picker and reads security-scoped file URLs.
-- WKWebView hosts the original JavaScript decoding approach.
-- The Android 10 decoder bundle is retained as a resource and must be present at `VTFViewer/Assets/vtf.bundle.js`.
+SwiftUI replaces Android Activities and layouts. The document picker and security-scoped URLs replace Android content-URI handling. WKWebView runs the same JavaScript decoder and HTML rendering pipeline.
 
-## Status
+## Build
 
-The native import and WebKit lifecycle have been implemented. The repository still needs the exact decoder resource committed and an iOS build verification. No GitHub Actions run has been started.
+The branch's GitHub Actions workflow is manual-only. It compiles the SwiftUI application for arm64 iOS 16+, stages the HTML and decoder resources, registers `.vtf` as an openable document type, and packages an unsigned IPA.
+
+No Actions run has been started yet.
