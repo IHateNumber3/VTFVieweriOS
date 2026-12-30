@@ -5,7 +5,7 @@ on:
 
 jobs:
   build:
-    runs-on: macos-latest
+    runs-on: macos-15
     steps:
       - uses: actions/checkout@v4
 
@@ -25,6 +25,10 @@ jobs:
             -target arm64-apple-ios16.0 \
             -parse-as-library \
             -O \
+            -framework SwiftUI \
+            -framework WebKit \
+            -framework UniformTypeIdentifiers \
+            -framework UIKit \
             -o "$APP/VTFViewer" \
             VTFViewer/VTFViewerApp.swift \
             VTFViewer/ContentView.swift
@@ -72,7 +76,11 @@ jobs:
             </dict></array>
           </dict></plist>
           PLIST
+          plutil -lint "$APP/Info.plist"
           printf 'APPL????' > "$APP/PkgInfo"
+          test -x "$APP/VTFViewer"
+          test -s "$APP/Assets/vtf_viewer.html"
+          test -s "$APP/Assets/vtf.bundle.js"
 
       - name: Package unsigned IPA
         run: |
