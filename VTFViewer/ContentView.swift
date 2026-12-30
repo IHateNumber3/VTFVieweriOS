@@ -42,7 +42,7 @@ struct ContentView: View {
 
 private struct VTFWebView: UIViewRepresentable {
     let data: Data
-n    let token: UUID
+    let token: UUID
     func makeCoordinator() -> Coordinator { Coordinator() }
     func makeUIView(context: Context) -> WKWebView {
         let web = WKWebView(frame: .zero)
