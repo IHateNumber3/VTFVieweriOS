@@ -63,7 +63,7 @@ struct ContentView: View {
                             importError = error.localizedDescription
                         }
                     case .failure(let error):
-                        if (error as NSError).code != NSUserCancelledError {
+                        if !(error is CancellationError) {
                             importError = error.localizedDescription
                         }
                     }
