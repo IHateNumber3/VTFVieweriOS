@@ -1,6 +1,7 @@
 import SwiftUI
 import UniformTypeIdentifiers
 import WebKit
+import UIKit
 
 struct ContentView: View {
     @State private var importing = false
@@ -14,29 +15,13 @@ struct ContentView: View {
             Group {
                 if let data = fileData {
                     VTFWebView(data: data, token: token)
+                        .background(Color.black)
                         .ignoresSafeArea(edges: .bottom)
                 } else {
-                    VStack(spacing: 22) {
-                        Image(systemName: "doc.viewfinder")
-                            .font(.system(size: 64, weight: .light))
-                            .foregroundStyle(.tint)
-                        Text("VTF Viewer").font(.largeTitle.bold())
-                        Text("Open a Valve Texture Format file.")
-                            .font(.subheadline)
-                            .foregroundStyle(.secondary)
-                        Button { importing = true } label: {
-                            Label("Open VTF", systemImage: "folder")
-                                .font(.headline)
-                                .frame(maxWidth: .infinity)
-                                .padding(.vertical, 14)
-                        }
-                        .buttonStyle(.borderedProminent)
-                        .padding(.horizontal, 32)
-                    }
-                    .padding()
+                    homeScreen
                 }
             }
-            .navigationTitle(fileData == nil ? "VTF Viewer" : fileName)
+            .navigationTitle(fileData == nil ? "" : fileName)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 if fileData != nil {
@@ -50,6 +35,7 @@ struct ContentView: View {
                     }
                 }
             }
+            .toolbarBackground(fileData == nil ? .hidden : .visible, for: .navigationBar)
             .sheet(isPresented: $importing) {
                 VTFDocumentPicker { result in
                     importing = false
@@ -86,6 +72,44 @@ struct ContentView: View {
                 Text(importError ?? "Unknown import error")
             }
         }
+        .tint(.primary)
+    }
+
+    private var homeScreen: some View {
+        GeometryReader { geometry in
+            VStack(spacing: 0) {
+                Spacer(minLength: 0)
+
+                Text("VTF Viewer")
+                    .font(.system(size: 42, weight: .bold, design: .default))
+                    .multilineTextAlignment(.center)
+                    .foregroundStyle(.primary)
+                    .accessibilityAddTraits(.isHeader)
+
+                Spacer()
+                    .frame(height: max(geometry.size.height * 0.18, 100))
+
+                Button {
+                    importing = true
+                } label: {
+                    Text("Open VTF")
+                        .font(.system(size: 28, weight: .bold, design: .default))
+                        .foregroundStyle(.primary)
+                        .padding(.horizontal, 34)
+                        .padding(.vertical, 19)
+                        .frame(minWidth: 190)
+                        .modifier(AdaptiveGlassSurface(cornerRadius: 16))
+                        .contentShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+                }
+                .buttonStyle(.plain)
+                .accessibilityHint("Choose a VTF texture file")
+
+                Spacer(minLength: 0)
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .padding(.horizontal, 28)
+            .background(Color(uiColor: .systemBackground))
+        }
     }
 
     private func openVTF(_ url: URL) throws {
@@ -100,6 +124,32 @@ struct ContentView: View {
         fileData = bytes
         token = UUID()
         importError = nil
+    }
+}
+
+// iOS 26 uses the system Liquid Glass material. iOS 18–25 use a
+// quieter frosted material, with a subtle edge to retain button contrast.
+private struct AdaptiveGlassSurface: ViewModifier {
+    var cornerRadius: CGFloat
+
+    func body(content: Content) -> some View {
+        let shape = RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+
+        if #available(iOS 26.0, *) {
+            content.glassEffect(.regular, in: shape)
+        } else if #available(iOS 18.0, *) {
+            content
+                .background(.ultraThinMaterial, in: shape)
+                .overlay {
+                    shape.strokeBorder(Color.primary.opacity(0.12), lineWidth: 1)
+                }
+        } else {
+            content
+                .background(.thinMaterial, in: shape)
+                .overlay {
+                    shape.strokeBorder(Color.primary.opacity(0.12), lineWidth: 1)
+                }
+        }
     }
 }
 
@@ -153,6 +203,7 @@ private struct VTFDocumentPicker: UIViewControllerRepresentable {
 private enum ImportFailure: LocalizedError {
     case invalidVTF
     case noSelection
+
     var errorDescription: String? {
         switch self {
         case .invalidVTF:
