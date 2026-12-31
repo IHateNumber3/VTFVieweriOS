@@ -52,7 +52,7 @@ struct ContentView: View {
             }
             .fileImporter(
                 isPresented: $importing,
-                allowedContentTypes: [UTType.data],
+                allowedContentTypes: [UTType("com.ihatenumber3.vtf") ?? .data],
                 allowsMultipleSelection: false
             ) { result in
                 do {
