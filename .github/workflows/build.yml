@@ -58,6 +58,7 @@ jobs:
             <key>UILaunchScreen</key><dict/>
             <key>CFBundleDocumentTypes</key><array><dict>
               <key>CFBundleTypeName</key><string>Valve Texture Format</string>
+              <key>CFBundleTypeRole</key><string>Viewer</string>
               <key>LSHandlerRank</key><string>Alternate</string>
               <key>LSItemContentTypes</key><array><string>com.ihatenumber3.vtf</string></array>
             </dict></array>
