@@ -72,8 +72,7 @@ struct ContentView: View {
                 Text(importError ?? "Unknown import error")
             }
         }
-        .tint(.primary)
-    }
+        }
 
     private var homeScreen: some View {
         GeometryReader { geometry in
