@@ -224,7 +224,7 @@ private struct VTFWebView: UIViewRepresentable {
                     options: [.fragmentsAllowed]
                   ),
                   let jsString = String(data: encoded, encoding: .utf8) else { return }
-            webView.evaluateJavaScript("loadVtfFromBase64(\\(jsString))")
+            webView.evaluateJavaScript("loadVtfFromBase64(\(jsString))")
         }
     }
 }
