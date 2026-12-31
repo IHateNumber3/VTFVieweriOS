@@ -1,6 +1,7 @@
 import SwiftUI
 import UniformTypeIdentifiers
 import WebKit
+import UIKit
 
 struct ContentView: View {
     @State private var importing = false
@@ -50,18 +51,24 @@ struct ContentView: View {
                     }
                 }
             }
-            .fileImporter(
-                isPresented: $importing,
-                allowedContentTypes: [UTType("com.ihatenumber3.vtf") ?? .data],
-                allowsMultipleSelection: false
-            ) { result in
-                do {
-                    guard let url = try result.get().first else { return }
-                    try openVTF(url)
-                } catch {
-                    fileData = nil
-                    importError = error.localizedDescription
+            .sheet(isPresented: $importing) {
+                VTFDocumentPicker { result in
+                    importing = false
+                    switch result {
+                    case .success(let url):
+                        do {
+                            try openVTF(url)
+                        } catch {
+                            fileData = nil
+                            importError = error.localizedDescription
+                        }
+                    case .failure(let error):
+                        if (error as NSError).code != NSUserCancelledError {
+                            importError = error.localizedDescription
+                        }
+                    }
                 }
+                .ignoresSafeArea()
             }
             .onOpenURL { url in
                 do {
@@ -97,10 +104,63 @@ struct ContentView: View {
     }
 }
 
+private struct VTFDocumentPicker: UIViewControllerRepresentable {
+    let completion: (Result<URL, Error>) -> Void
+
+    func makeCoordinator() -> Coordinator {
+        Coordinator(completion: completion)
+    }
+
+    func makeUIViewController(context: Context) -> UIDocumentPickerViewController {
+        let picker = UIDocumentPickerViewController(
+            forOpeningContentTypes: [.data],
+            asCopy: true
+        )
+        picker.allowsMultipleSelection = false
+        picker.delegate = context.coordinator
+        return picker
+    }
+
+    func updateUIViewController(
+        _ controller: UIDocumentPickerViewController,
+        context: Context
+    ) {}
+
+    final class Coordinator: NSObject, UIDocumentPickerDelegate {
+        let completion: (Result<URL, Error>) -> Void
+
+        init(completion: @escaping (Result<URL, Error>) -> Void) {
+            self.completion = completion
+        }
+
+        func documentPicker(
+            _ controller: UIDocumentPickerViewController,
+            didPickDocumentsAt urls: [URL]
+        ) {
+            guard let url = urls.first else {
+                completion(.failure(ImportFailure.noSelection))
+                return
+            }
+            completion(.success(url))
+        }
+
+        func documentPickerWasCancelled(_ controller: UIDocumentPickerViewController) {
+            completion(.failure(CancellationError()))
+        }
+    }
+}
+
 private enum ImportFailure: LocalizedError {
     case invalidVTF
+    case noSelection
+
     var errorDescription: String? {
-        "The selected file does not have a valid VTF signature."
+        switch self {
+        case .invalidVTF:
+            return "The selected file does not have a valid VTF signature."
+        case .noSelection:
+            return "No file was selected."
+        }
     }
 }
 
@@ -164,7 +224,7 @@ private struct VTFWebView: UIViewRepresentable {
                     options: [.fragmentsAllowed]
                   ),
                   let jsString = String(data: encoded, encoding: .utf8) else { return }
-            webView.evaluateJavaScript("loadVtfFromBase64(\(jsString))")
+            webView.evaluateJavaScript("loadVtfFromBase64(\\(jsString))")
         }
     }
 }
